@@ -1,6 +1,6 @@
 # HW1: Grid Map & Policy Evaluation
 
-這是一個使用 Flask 開發的網格地圖應用程式，主要用來展示自訂義地圖的建立與策略評估 (Iterative Policy Evaluation) 的結果。
+這是一個網格地圖應用程式，主要用來展示自訂義地圖的建立、策略評估 (Iterative Policy Evaluation) 以及價值迭代 (Value Iteration) 演算法推導最佳政策的視覺化結果。
 
 ## 功能特色 (Features)
 
@@ -9,9 +9,11 @@
   - **起始點**：標示為綠色 (Green)。
   - **目標終點**：標示為紅色 (Red)。
   - **障礙物**：可設置 $n-2$ 個障礙物，標示為灰色 (Gray) 且無法通行。
-- **策略顯示與價值評估**：
-  - 隨機生成上、下、左、右 (↑, ↓, ←, →) 作為決定性的初始策略。
+- **策略顯示與價值評估 (Policy Eval)**：
+  - 隨機生成決定性的初始策略 (↑, ↓, ←, →)。
   - 使用 **迭代策略評估 (Iterative Policy Evaluation)** 演算法計算並即時顯示每一個狀態 $s$ 的狀態價值 $V(s)$。
+- **最佳政策推導 (Value Iteration)**：
+  - 實作了 **價值迭代 (Value Iteration)** 演算法，在收斂後推導出每個格子的最佳行動與最大的狀態價值 $V(s)$，顯示在畫面上取代隨機策略。
   - 參數設定：每移動一步的獎勵 (Reward) = -1，折扣因子 (Discount Factor, $\gamma$) = 0.9。
 
 ## 執行截圖 (Screenshot)
@@ -19,6 +21,11 @@
 以下是一次執行 $6 \times 6$ 網格的執行結果截圖，包含隨機策略與狀態價值的呈現：
 
 ![Demo Screenshot](screenshot.png)
+
+### 最佳政策狀態 (Value Iteration)
+下圖為 $6 \times 6$ 地圖，使用 Value Iteration 收斂過後的最佳政策 (Optimal Policy) 與期望回報 (Value)：
+
+![Optimal Screenshot](screenshot-optimal.png)
 
 ## 技術堆疊 (Tech Stack)
 

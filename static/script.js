@@ -10,6 +10,7 @@ let maxObstacles = 0;
 const sizeInput = document.getElementById('grid-size');
 const generateBtn = document.getElementById('generate-btn');
 const evaluateBtn = document.getElementById('evaluate-btn');
+const valueIterBtn = document.getElementById('value-iter-btn');
 const statusMsg = document.getElementById('status-message');
 const gridContainer = document.getElementById('grid-container');
 
@@ -121,17 +122,135 @@ function evaluatePolicyLocally(nSize, startPos, endPos, obsList)
     return { policy: policy, values: formattedValues };
 }
 
+function evaluateValueIterationLocally(nSize, startPos, endPos, obsList)
+{
+    let policy = Array(nSize).fill().map(() => Array(nSize).fill(''));
+    let values = Array(nSize).fill().map(() => Array(nSize).fill(0.0));
+
+    let obsSet = new Set(obsList.map(o => `${ o[0] },${ o[1] }`));
+    let endStr = `${ endPos[0] },${ endPos[1] }`;
+
+    const gamma = 0.9;
+    const reward = -1.0;
+    const theta = 1e-4;
+
+    while (true)
+    {
+        let delta = 0;
+        let newValues = values.map(row => [...row]);
+
+        for (let r = 0; r < nSize; r++)
+        {
+            for (let c = 0; c < nSize; c++)
+            {
+                let posStr = `${ r },${ c }`;
+                if (posStr === endStr || obsSet.has(posStr))
+                {
+                    continue;
+                }
+
+                let v = values[r][c];
+                let maxVal = -Infinity;
+
+                for (let a of actions)
+                {
+                    let nr = r + dr[a];
+                    let nc = c + dc[a];
+
+                    if (nr < 0 || nr >= nSize || nc < 0 || nc >= nSize || obsSet.has(`${ nr },${ nc }`))
+                    {
+                        nr = r;
+                        nc = c; // stay
+                    }
+                    let expectedVal = reward + gamma * values[nr][nc];
+                    if (expectedVal > maxVal)
+                    {
+                        maxVal = expectedVal;
+                    }
+                }
+
+                newValues[r][c] = maxVal;
+                delta = Math.max(delta, Math.abs(v - newValues[r][c]));
+            }
+        }
+
+        values = newValues;
+        if (delta < theta)
+        {
+            break;
+        }
+    }
+
+    for (let r = 0; r < nSize; r++)
+    {
+        for (let c = 0; c < nSize; c++)
+        {
+            let posStr = `${ r },${ c }`;
+            if (posStr === endStr || obsSet.has(posStr))
+            {
+                continue;
+            }
+
+            let bestA = '';
+            let maxVal = -Infinity;
+
+            for (let a of actions)
+            {
+                let nr = r + dr[a];
+                let nc = c + dc[a];
+
+                if (nr < 0 || nr >= nSize || nc < 0 || nc >= nSize || obsSet.has(`${ nr },${ nc }`))
+                {
+                    nr = r;
+                    nc = c; // stay
+                }
+
+                let expectedVal = reward + gamma * values[nr][nc];
+                if (expectedVal > maxVal + 1e-9) // small epsilon
+                {
+                    maxVal = expectedVal;
+                    bestA = a;
+                }
+            }
+            policy[r][c] = bestA;
+        }
+    }
+
+    let formattedValues = [];
+    for (let r = 0; r < nSize; r++)
+    {
+        let rowVals = [];
+        for (let c = 0; c < nSize; c++)
+        {
+            let posStr = `${ r },${ c }`;
+            if (posStr === endStr)
+            {
+                rowVals.push("0.00");
+            } else if (obsSet.has(posStr))
+            {
+                rowVals.push("");
+            } else
+            {
+                rowVals.push(values[r][c].toFixed(2));
+            }
+        }
+        formattedValues.push(rowVals);
+    }
+
+    return { policy: policy, values: formattedValues };
+}
+
 evaluateBtn.addEventListener('click', () =>
 {
     evaluateBtn.disabled = true;
-    updateStatus("Evaluating policy locally...");
+    valueIterBtn.disabled = true;
+    updateStatus("Evaluating random policy...");
 
     try
     {
-        // Evaluate synchronously (small grid runs instantly)
         const data = evaluatePolicyLocally(n, gridState.start, gridState.end, gridState.obstacles);
         renderResults(data.policy, data.values);
-        updateStatus("Evaluation complete! 顯示隨機行動和價值。");
+        updateStatus("Random Policy Eval complete!");
     } catch (e)
     {
         console.error(e);
@@ -139,6 +258,29 @@ evaluateBtn.addEventListener('click', () =>
     } finally
     {
         evaluateBtn.disabled = false;
+        valueIterBtn.disabled = false;
+    }
+});
+
+valueIterBtn.addEventListener('click', () =>
+{
+    evaluateBtn.disabled = true;
+    valueIterBtn.disabled = true;
+    updateStatus("Running Value Iteration...");
+
+    try
+    {
+        const data = evaluateValueIterationLocally(n, gridState.start, gridState.end, gridState.obstacles);
+        renderResults(data.policy, data.values);
+        updateStatus("Value Iteration complete! 顯示最佳政策行動和最佳價值。");
+    } catch (e)
+    {
+        console.error(e);
+        updateStatus("Error during evaluation.");
+    } finally
+    {
+        evaluateBtn.disabled = false;
+        valueIterBtn.disabled = false;
     }
 });
 
@@ -148,6 +290,7 @@ function resetGridState()
     step = 'start';
     maxObstacles = n - 2;
     evaluateBtn.disabled = true;
+    valueIterBtn.disabled = true;
 
     gridContainer.innerHTML = '';
     gridContainer.style.gridTemplateColumns = `repeat(${ n }, var(--cell-size))`;
@@ -197,8 +340,9 @@ function onCellClick(r, c)
         } else
         {
             step = 'done';
-            updateStatus("Map setup complete. Click 'Evaluate Policy'.");
+            updateStatus("Map setup complete. Click an Evaluation Method.");
             evaluateBtn.disabled = false;
+            valueIterBtn.disabled = false;
         }
     } else if (step === 'obstacle')
     {
@@ -219,8 +363,9 @@ function onCellClick(r, c)
         } else
         {
             step = 'done';
-            updateStatus("Map setup complete. Click 'Evaluate Policy'.");
+            updateStatus("Map setup complete. Click an Evaluation Method.");
             evaluateBtn.disabled = false;
+            valueIterBtn.disabled = false;
         }
     }
 }
