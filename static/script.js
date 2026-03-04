@@ -25,27 +25,111 @@ generateBtn.addEventListener('click', () =>
     resetGridState();
 });
 
-evaluateBtn.addEventListener('click', async () =>
+const actions = ['U', 'D', 'L', 'R'];
+const dr = { 'U': -1, 'D': 1, 'L': 0, 'R': 0 };
+const dc = { 'U': 0, 'D': 0, 'L': -1, 'R': 1 };
+
+function evaluatePolicyLocally(nSize, startPos, endPos, obsList)
+{
+    let policy = Array(nSize).fill().map(() => Array(nSize).fill(''));
+    let values = Array(nSize).fill().map(() => Array(nSize).fill(0.0));
+
+    let obsSet = new Set(obsList.map(o => `${ o[0] },${ o[1] }`));
+    let endStr = `${ endPos[0] },${ endPos[1] }`;
+
+    // Initialize random policy
+    for (let r = 0; r < nSize; r++)
+    {
+        for (let c = 0; c < nSize; c++)
+        {
+            let posStr = `${ r },${ c }`;
+            if (posStr === endStr || obsSet.has(posStr))
+            {
+                continue;
+            }
+            policy[r][c] = actions[Math.floor(Math.random() * actions.length)];
+        }
+    }
+
+    // Iterative policy evaluation
+    const gamma = 0.9;
+    const reward = -1.0;
+    const theta = 1e-4;
+
+    while (true)
+    {
+        let delta = 0;
+        let newValues = values.map(row => [...row]);
+
+        for (let r = 0; r < nSize; r++)
+        {
+            for (let c = 0; c < nSize; c++)
+            {
+                let posStr = `${ r },${ c }`;
+                if (posStr === endStr || obsSet.has(posStr))
+                {
+                    continue;
+                }
+
+                let a = policy[r][c];
+                let nr = r + dr[a];
+                let nc = c + dc[a];
+
+                // Check bounds and obstacles
+                if (nr < 0 || nr >= nSize || nc < 0 || nc >= nSize || obsSet.has(`${ nr },${ nc }`))
+                {
+                    nr = r;
+                    nc = c; // stay in current state
+                }
+
+                let v = values[r][c];
+                let next_v = values[nr][nc];
+                newValues[r][c] = reward + gamma * next_v;
+                delta = Math.max(delta, Math.abs(v - newValues[r][c]));
+            }
+        }
+
+        values = newValues;
+        if (delta < theta)
+        {
+            break;
+        }
+    }
+
+    // Format values
+    let formattedValues = [];
+    for (let r = 0; r < nSize; r++)
+    {
+        let rowVals = [];
+        for (let c = 0; c < nSize; c++)
+        {
+            let posStr = `${ r },${ c }`;
+            if (posStr === endStr)
+            {
+                rowVals.push("0.00");
+            } else if (obsSet.has(posStr))
+            {
+                rowVals.push("");
+            } else
+            {
+                rowVals.push(values[r][c].toFixed(2));
+            }
+        }
+        formattedValues.push(rowVals);
+    }
+
+    return { policy: policy, values: formattedValues };
+}
+
+evaluateBtn.addEventListener('click', () =>
 {
     evaluateBtn.disabled = true;
-    updateStatus("Evaluating policy...");
+    updateStatus("Evaluating policy locally...");
 
     try
     {
-        const response = await fetch('/evaluate', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                n: n,
-                start: gridState.start,
-                end: gridState.end,
-                obstacles: gridState.obstacles
-            })
-        });
-
-        const data = await response.json();
+        // Evaluate synchronously (small grid runs instantly)
+        const data = evaluatePolicyLocally(n, gridState.start, gridState.end, gridState.obstacles);
         renderResults(data.policy, data.values);
         updateStatus("Evaluation complete! 顯示隨機行動和價值。");
     } catch (e)
@@ -83,9 +167,6 @@ function resetGridState()
             const content = document.createElement('div');
             content.classList.add('cell-content');
             content.id = `content-${ r }-${ c }`;
-
-            // To make coordinates clear, we can show them or leave blank
-            // content.innerHTML = `<span style="color:#ddd; font-size:10px;">${r},${c}</span>`;
 
             cell.appendChild(content);
             gridContainer.appendChild(cell);

@@ -22,25 +22,17 @@
 
 ## 技術堆疊 (Tech Stack)
 
-- **後端 (Backend)**: Python, Flask
 - **前端 (Frontend)**: HTML5, CSS (Vanilla), JavaScript (Vanilla)
 
-## 本機執行說明 (Setup & Run)
+## 本機與線上執行說明 (Setup & Run)
 
-1. **安裝依賴套件**:
-   請確認您的電腦中有安裝 Python，並執行以下指令安裝 Flask：
-   ```bash
-   pip install flask
-   ```
+因為已經更改為**純前端 (Pure Frontend)** 架構，運算邏輯在本地瀏覽器完成，所以：
 
-2. **啟動 Flask 應用程式**:
-   在專案根目錄下執行：
-   ```bash
-   python app.py
-   ```
+1. **直接開啟執行**:
+   直接在您的電腦中雙擊點開 `index.html` 即可使用，完全不需要架設任何伺服器。
 
-3. **開啟應用程式**:
-   打開瀏覽器，前往至：[http://127.0.0.1:5000/](http://127.0.0.1:5000/)
+2. **部署為 Live Demo**:
+   可直接將本專案所有的檔案推送至 GitHub，並開啟 GitHub Pages 功能，您即可獲得一個免費且穩定的展示網址。
 
 ## 評估演算法細節
-本專案的 `app.py` 中的 `/evaluate` API，會初始化隨機策略，並使用反覆運算的 Bellman Expectation Equation 反覆收斂直到改變量 $\Delta < 1e-4$。邊界外以及撞牆的行動會停留在原地並依舊給予 $-1$ 的獎勵。
+本專案的 `script.js` 負責了核心的 `evaluatePolicyLocally(n, start, end, obstacles)` 函式。會先初始化隨機策略，並使用反覆運算的 Bellman Expectation Equation 反覆收斂直到改變量 $\Delta < 1e-4$。邊界外以及撞牆的行動會停留在原地並依舊給予 $-1$ 的獎勵。
